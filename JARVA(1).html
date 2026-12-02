@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#24142f">
+<title>JARVA — Assistente virtual</title>
+<style>
+:root{color-scheme:dark;--bg:#120e18;--panel:#211829;--purple:#a879d6;--wine:#672c52;--text:#f7efff;--muted:#c7b8d0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#392044,#120e18 62%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text);display:grid;place-items:center;padding:20px}
+main{width:min(100%,480px);background:#1b1422ed;border:1px solid #684a75;border-radius:26px;padding:26px;box-shadow:0 20px 60px #0008}
+h1{margin:0;text-align:center;letter-spacing:.12em;color:#d9b7ff;font-size:2rem} .sub{text-align:center;color:var(--muted);margin:6px 0 24px}
+.orb{width:116px;height:116px;margin:0 auto 22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d9ff,#a879d6 38%,#672c52 75%);box-shadow:0 0 38px #a879d677;display:grid;place-items:center;font-size:42px}
+#status{text-align:center;color:#e7d4f4;min-height:26px;margin-bottom:14px}
+button{width:100%;border:0;border-radius:14px;padding:15px;margin:7px 0;font-size:1rem;font-weight:700;color:white;background:linear-gradient(100deg,#8654b0,#672c52);cursor:pointer}
+button.secondary{background:#34283d;border:1px solid #70577e}
+#heard{background:#100c15;border:1px solid #493653;border-radius:12px;padding:14px;min-height:62px;color:#eadcf2;white-space:pre-wrap}
+small{display:block;color:var(--muted);line-height:1.5;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <h1>JARVA</h1>
+  <p class="sub">Tua assistente virtual</p>
+  <div class="orb" aria-hidden="true">✦</div>
+  <div id="status" role="status">Pronta para conversar.</div>
+  <button id="talk">🎙️ Tocar para falar</button>
+  <button id="speak" class="secondary">🔊 Testar voz da JARVA</button>
+  <div id="heard">O que tu disser vai aparecer aqui.</div>
+  <small>Esta é uma demonstração que funciona enquanto a página está aberta. O reconhecimento de voz depende do navegador e da permissão do microfone. Ela ainda não fica ouvindo a palavra “Oi, JARVA” com a tela fechada.</small>
+</main>
+<script>
+const statusEl=document.querySelector('#status'), heard=document.querySelector('#heard');
+function say(text){
+  if(!('speechSynthesis' in window)){statusEl.textContent='Este navegador não oferece fala automática.';return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.rate=.92;u.pitch=1.08;
+  const voices=speechSynthesis.getVoices();
+  const pt=voices.find(v=>v.lang.toLowerCase().startsWith('pt-br'))||voices.find(v=>v.lang.toLowerCase().startsWith('pt'));
+  if(pt)u.voice=pt;
+  speechSynthesis.speak(u);
+}
+document.querySelector('#speak').addEventListener('click',()=>say('Oi! Eu sou a JARVA, tua assistente virtual. Pode falar comigo. O que tu precisa hoje?'));
+document.querySelector('#talk').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){statusEl.textContent='Reconhecimento de voz não disponível neste navegador. Tenta pelo Chrome.';return;}
+ const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;rec.maxAlternatives=1;
+ statusEl.textContent='Estou ouvindo. Pode falar...';
+ rec.onresult=e=>{
+  const words=e.results[0][0].transcript;heard.textContent='Tu disseste: '+words;
+  statusEl.textContent='Ouvi tua mensagem.';
+  const t=words.toLowerCase();
+  let answer='Entendi. Me conta mais um pouquinho para eu conseguir te ajudar.';
+  if(t.includes('oi')||t.includes('olá'))answer='Oi! Que bom te ouvir. O que tu precisa hoje?';
+  else if(t.includes('hora'))answer='Posso te ajudar com horários. Confere também a hora no teu celular.';
+  else if(t.includes('obrigad'))answer='Por nada! Estou aqui para ajudar.';
+  say(answer);
+ };
+ rec.onerror=e=>{statusEl.textContent=e.error==='not-allowed'?'O microfone não foi autorizado. Libera a permissão no navegador.':'Não consegui ouvir. Tenta novamente.';};
+ rec.onend=()=>{if(statusEl.textContent.startsWith('Estou ouvindo'))statusEl.textContent='Toque no botão para tentar novamente.';};
+ rec.start();
+});
+</script>
+</body>
+</html>
